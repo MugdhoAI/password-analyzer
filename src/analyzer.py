@@ -8,6 +8,8 @@ structured results, same decide/act separation as the earlier
 projects' classifier.py and wifi_string.py.
 """
 
+from __future__ import annotations
+
 import math
 import re
 from dataclasses import dataclass, field
