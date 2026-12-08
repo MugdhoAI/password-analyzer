@@ -8,6 +8,7 @@ random passwords on request.
 
 Usage:
     python main.py check --password "mypassword123"
+    python main.py check --password "mypassword123" --json
     python main.py generate --length 20
     python main.py generate --length 12 --no-symbols
     python main.py generate --length 16 --count 3
@@ -15,6 +16,8 @@ Usage:
 
 import argparse
 import getpass
+import json
+import math
 import sys
 
 from src.analyzer import analyze_password
@@ -31,6 +34,24 @@ def run_check(args: argparse.Namespace) -> None:
         password = getpass.getpass("Enter password to analyze (input hidden): ")
 
     result = analyze_password(password)
+
+    if args.json:
+        # JSON output for scripting. An infinite crack time (very
+        # long passwords) has no JSON representation, so it is
+        # reported as null; the display string still describes it.
+        print(json.dumps({
+            "strength_label": result.strength_label,
+            "entropy_bits": result.entropy_bits,
+            "pool_size": result.pool_size,
+            "is_common_password": result.is_common_password,
+            "crack_time_seconds": (
+                None if math.isinf(result.crack_time_seconds)
+                else result.crack_time_seconds
+            ),
+            "crack_time_display": result.crack_time_display,
+            "reasons": result.reasons,
+        }, indent=2))
+        return
 
     print(f"\nStrength: {result.strength_label}")
     print(f"Estimated entropy: {result.entropy_bits} bits")
@@ -74,6 +95,10 @@ def main() -> None:
     check_parser.add_argument(
         "--password", default=None,
         help="Password to analyze. If omitted, you'll be prompted securely (input hidden)."
+    )
+    check_parser.add_argument(
+        "--json", action="store_true",
+        help="Print the analysis as JSON instead of the text report."
     )
     check_parser.set_defaults(func=run_check)
 
