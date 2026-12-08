@@ -204,6 +204,17 @@ class TestCrackTime(unittest.TestCase):
         self.assertEqual(format_crack_time(7200), "2 hours")
         self.assertEqual(format_crack_time(432000), "5 days")
 
+    def test_format_promotes_rounded_values_to_the_next_unit(self):
+        # Regression test: 3599 seconds is 59.98 minutes, and the
+        # old rounding printed "60 minutes" instead of "1 hour".
+        # The same off-by-one-unit happened at every boundary.
+        self.assertEqual(format_crack_time(3599), "1 hour")
+        self.assertEqual(format_crack_time(86399), "1 day")
+        self.assertEqual(format_crack_time(31_535_999), "1 year")
+        self.assertEqual(
+            format_crack_time(31_536_000 * 999.6), "1.0 thousand years"
+        )
+
     def test_format_years_and_beyond(self):
         self.assertEqual(format_crack_time(31_536_000 * 120), "120 years")
         self.assertIn("thousand years", format_crack_time(31_536_000 * 4500))
