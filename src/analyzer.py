@@ -86,14 +86,31 @@ def format_crack_time(seconds: float) -> str:
     if seconds < 60:
         return _plural(int(seconds), "second")
     if seconds < 3600:
-        return _plural(round(seconds / 60), "minute")
+        minutes = round(seconds / 60)
+        if minutes < 60:
+            return _plural(minutes, "minute")
+        # 59.5 minutes or more rounds to 60, which is an hour.
+        return "1 hour"
     if seconds < 86400:
-        return _plural(round(seconds / 3600), "hour")
+        hours = round(seconds / 3600)
+        if hours < 24:
+            return _plural(hours, "hour")
+        # 23.5 hours or more rounds to 24, which is a day.
+        return "1 day"
     if seconds < 31_536_000:
-        return _plural(round(seconds / 86400), "day")
+        days = round(seconds / 86400)
+        if days < 365:
+            return _plural(days, "day")
+        # 364.5 days or more rounds to 365, which is a year.
+        return "1 year"
     years = seconds / 31_536_000
     if years < 1000:
-        return _plural(round(years), "year")
+        rounded_years = round(years)
+        if rounded_years < 1000:
+            return _plural(rounded_years, "year")
+        # 999.5 years or more rounds to 1000, the thousand
+        # years scale used below.
+        return "1.0 thousand years"
     if years < 1_000_000:
         return f"{years / 1000:.1f} thousand years"
     if years < 1_000_000_000:
