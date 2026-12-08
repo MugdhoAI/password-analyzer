@@ -68,6 +68,21 @@ class TestAnalyzePassword(unittest.TestCase):
             self.assertTrue(result.is_common_password, common)
             self.assertEqual(result.strength_label, "Very Weak")
 
+    def test_leetspeak_variants_of_common_passwords_are_flagged(self):
+        for variant in ("p@ssw0rd", "P@55w0rd", "l3tme1n", "adm1n"):
+            result = analyze_password(variant)
+            self.assertTrue(result.is_common_password, variant)
+            self.assertEqual(result.strength_label, "Very Weak")
+
+    def test_leetspeak_reason_names_the_variant(self):
+        result = analyze_password("p@ssw0rd")
+        self.assertTrue(any("leetspeak variant" in r for r in result.reasons))
+        self.assertEqual(result.crack_time_seconds, 0.0)
+
+    def test_uncommon_leetspeak_password_is_not_flagged(self):
+        result = analyze_password("5tr0ng!Pass")
+        self.assertFalse(result.is_common_password)
+
     def test_long_passphrase_scores_well_despite_no_symbols(self):
         # This is the key entropy-over-naive-rules demonstration:
         # a long, all-lowercase passphrase should still score strong.
