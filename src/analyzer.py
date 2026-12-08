@@ -36,6 +36,27 @@ COMMON_PASSWORDS = {
     "princess1", "shadow123",
 }
 
+# Leetspeak substitutions: a common password typed with these swaps
+# ("p@ssw0rd", "l3tme1n") is in every cracking dictionary's rule set,
+# so the common password check undoes them before comparing.
+_LEET_TRANSLATION = str.maketrans({
+    "0": "o",
+    "1": "i",
+    "3": "e",
+    "4": "a",
+    "5": "s",
+    "7": "t",
+    "8": "b",
+    "@": "a",
+    "$": "s",
+    "!": "i",
+})
+
+
+def _normalize_leetspeak(password: str) -> str:
+    """Return the password lowercased with leetspeak swaps undone."""
+    return password.lower().translate(_LEET_TRANSLATION)
+
 # Assumed guessing rate for an offline attack against a fast hash
 # (for example MD5 or SHA-1) on modern GPU hardware. Online attacks
 # against a rate limited login form are far slower; this number is
@@ -254,8 +275,16 @@ def analyze_password(password: str) -> AnalysisResult:
     """
     reasons: list[str] = []
     is_common = password.lower() in COMMON_PASSWORDS
+    is_leet_variant = (
+        not is_common
+        and _normalize_leetspeak(password) in COMMON_PASSWORDS
+    )
+    if is_leet_variant:
+        is_common = True
 
-    if is_common:
+    if is_leet_variant:
+        reasons.append("This is a leetspeak variant of one of the most commonly used passwords and would be guessed instantly.")
+    elif is_common:
         reasons.append("This is one of the most commonly used passwords and would be guessed instantly.")
 
     pool_size = _detect_pool_size(password)
