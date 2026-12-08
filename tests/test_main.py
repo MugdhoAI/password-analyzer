@@ -331,6 +331,21 @@ class TestPatternDetection(unittest.TestCase):
         result = analyze_password("correcthorsebatterystaple")
         self.assertEqual(result.strength_label, "Very Strong")
 
+    def test_calendar_year_is_flagged(self):
+        result = analyze_password("Summer2024!x")
+        self.assertTrue(any("year 2024" in r for r in result.reasons))
+
+    def test_year_lowers_the_strength_label(self):
+        # 78.7 bits on paper, but a memorable year is one of the
+        # first things guessing tools try, so the label is capped.
+        result = analyze_password("Summer2024!x")
+        self.assertGreaterEqual(result.entropy_bits, 60)
+        self.assertEqual(result.strength_label, "Weak")
+
+    def test_year_outside_1900_to_2099_is_not_flagged(self):
+        result = analyze_password("Summer1899!x")
+        self.assertFalse(any("year" in r for r in result.reasons))
+
 
 if __name__ == "__main__":
     unittest.main()
