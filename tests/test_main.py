@@ -7,12 +7,13 @@ Run with:
 
 import argparse
 import io
+import json
 import math
 import unittest
 
 from contextlib import redirect_stdout
 
-from main import run_generate
+from main import run_check, run_generate
 from src.analyzer import (
     analyze_password,
     estimate_crack_time_seconds,
@@ -159,6 +160,43 @@ class TestGeneratePassword(unittest.TestCase):
         pw1 = generate_password(length=16)
         pw2 = generate_password(length=16)
         self.assertNotEqual(pw1, pw2)
+
+
+class TestCheckCommand(unittest.TestCase):
+
+    def _run_check(self, password, as_json=False):
+        args = argparse.Namespace(password=password, json=as_json)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            run_check(args)
+        return output.getvalue()
+
+    def test_check_prints_the_strength_report(self):
+        output = self._run_check("correcthorsebatterystaple")
+        self.assertIn("Strength: Very Strong", output)
+        self.assertIn("Estimated entropy:", output)
+
+    def test_check_json_output_is_parseable_and_complete(self):
+        output = self._run_check("correcthorsebatterystaple", as_json=True)
+        data = json.loads(output)
+        self.assertEqual(data["strength_label"], "Very Strong")
+        self.assertEqual(data["pool_size"], 26)
+        self.assertFalse(data["is_common_password"])
+        self.assertGreater(len(data["reasons"]), 0)
+
+    def test_check_json_reports_infinite_crack_time_as_null(self):
+        # A raw Infinity would make the output invalid JSON, so a
+        # very long password must come out as null instead.
+        output = self._run_check("Aa1!" * 50, as_json=True)
+        data = json.loads(output)
+        self.assertIsNone(data["crack_time_seconds"])
+        self.assertEqual(data["crack_time_display"], "over a trillion years")
+
+    def test_check_json_flags_a_common_password(self):
+        output = self._run_check("password", as_json=True)
+        data = json.loads(output)
+        self.assertTrue(data["is_common_password"])
+        self.assertEqual(data["crack_time_seconds"], 0.0)
 
 
 class TestGenerateCommand(unittest.TestCase):
