@@ -262,6 +262,22 @@ def _find_sequence(password: str) -> str | None:
     return None
 
 
+_YEAR_PATTERN = re.compile(r"(?:19|20)\d{2}")
+
+
+def _find_year(password: str) -> str | None:
+    """
+    Return the first four digit calendar year from 1900 to 2099 in
+    the password, or None. People build passwords around birth
+    years and other memorable dates, so guessing tools try years
+    early, and the plain entropy estimate does not account for it.
+    """
+    match = _YEAR_PATTERN.search(password)
+    if match:
+        return match.group(0)
+    return None
+
+
 def analyze_password(password: str) -> AnalysisResult:
     """
     Analyze a password and return a structured strength assessment.
@@ -313,11 +329,19 @@ def analyze_password(password: str) -> AnalysisResult:
             f"Contains the simple sequence '{sequence}', "
             "which guessing tools try early."
         )
+    year = _find_year(password)
+    if year:
+        reasons.append(
+            f"Contains the year {year}, "
+            "which guessing tools try early."
+        )
 
     if not reasons:
         reasons.append("Good length and character variety across multiple character classes.")
 
-    has_pattern = repeated is not None or sequence is not None
+    has_pattern = (
+        repeated is not None or sequence is not None or year is not None
+    )
     label = _label_strength(entropy_bits, is_common, has_pattern=has_pattern)
 
     if is_common:
