@@ -316,11 +316,26 @@ def analyze_password(password: str) -> AnalysisResult:
         not is_common
         and _normalize_leetspeak(password) in COMMON_PASSWORDS
     )
-    if is_leet_variant:
+    # Appending digits or symbols to a common password ("password123!",
+    # "p@ssw0rd99") is the first variation cracking dictionaries try,
+    # so the core left after stripping that suffix is checked too.
+    core = password.rstrip("0123456789!@#$%^&*._-")
+    is_suffix_variant = (
+        not is_common
+        and not is_leet_variant
+        and 0 < len(core) < len(password)
+        and (
+            core.lower() in COMMON_PASSWORDS
+            or _normalize_leetspeak(core) in COMMON_PASSWORDS
+        )
+    )
+    if is_leet_variant or is_suffix_variant:
         is_common = True
 
     if is_leet_variant:
         reasons.append("This is a leetspeak variant of one of the most commonly used passwords and would be guessed instantly.")
+    elif is_suffix_variant:
+        reasons.append("This is a common password with digits or symbols appended, a variation guessing tools try first.")
     elif is_common:
         reasons.append("This is one of the most commonly used passwords and would be guessed instantly.")
 

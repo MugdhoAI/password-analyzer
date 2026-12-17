@@ -80,6 +80,17 @@ class TestAnalyzePassword(unittest.TestCase):
         self.assertTrue(any("leetspeak variant" in r for r in result.reasons))
         self.assertEqual(result.crack_time_seconds, 0.0)
 
+    def test_common_password_with_appended_suffix_is_flagged(self):
+        for variant in ("Password123!", "dragon99", "p@ssw0rd2024", "letmein!"):
+            result = analyze_password(variant)
+            self.assertTrue(result.is_common_password, variant)
+            self.assertEqual(result.strength_label, "Very Weak")
+            self.assertEqual(result.crack_time_seconds, 0.0)
+
+    def test_uncommon_password_with_suffix_is_not_flagged(self):
+        result = analyze_password("Tr7!kQ9#mZ2&wP99")
+        self.assertFalse(result.is_common_password)
+
     def test_uncommon_leetspeak_password_is_not_flagged(self):
         result = analyze_password("5tr0ng!Pass")
         self.assertFalse(result.is_common_password)
