@@ -43,10 +43,12 @@ def generate_password(length: int = 16, use_symbols: bool = True,
         digit, and (if use_symbols) one symbol.
 
     Raises:
-        ValueError: If length is below 8.
+        ValueError: If length is below 8 or above 1024.
     """
     if length < 8:
         raise ValueError("Password length must be at least 8 characters for reasonable security.")
+    if length > 1024:
+        raise ValueError("Password length must be at most 1024 characters.")
 
     alphabet = _pool(string.ascii_lowercase, exclude_ambiguous)
     alphabet += _pool(string.ascii_uppercase, exclude_ambiguous)

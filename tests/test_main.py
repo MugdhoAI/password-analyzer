@@ -164,6 +164,10 @@ class TestGeneratePassword(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate_password(length=7)
 
+    def test_absurd_length_is_rejected_instead_of_hanging(self):
+        with self.assertRaises(ValueError):
+            generate_password(length=100000)
+
     def test_exclude_ambiguous_leaves_out_confusing_characters(self):
         for _ in range(20):
             password = generate_password(length=16, exclude_ambiguous=True)
@@ -277,6 +281,15 @@ class TestGenerateCommand(unittest.TestCase):
             self.assertEqual(len(entry["password"]), 16)
             self.assertIn("strength_label", entry)
             self.assertGreater(entry["entropy_bits"], 0)
+
+    def test_count_over_the_cap_exits_with_error(self):
+        args = argparse.Namespace(
+            length=16, no_symbols=False, exclude_ambiguous=False,
+            count=1001, json=False,
+        )
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                run_generate(args)
 
     def test_count_zero_exits_with_error(self):
         args = argparse.Namespace(

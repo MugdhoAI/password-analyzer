@@ -79,6 +79,9 @@ def run_generate(args: argparse.Namespace) -> None:
     if args.count < 1:
         print("Error: --count must be at least 1.")
         sys.exit(1)
+    if args.count > 1000:
+        print("Error: --count must be at most 1000.")
+        sys.exit(1)
 
     generated = []
     for _ in range(args.count):
