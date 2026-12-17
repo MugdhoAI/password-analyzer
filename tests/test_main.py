@@ -176,7 +176,8 @@ class TestGeneratePassword(unittest.TestCase):
 class TestCheckCommand(unittest.TestCase):
 
     def _run_check(self, password, as_json=False):
-        args = argparse.Namespace(password=password, json=as_json)
+        args = argparse.Namespace(password=password, json=as_json,
+                                  fail_under=None)
         output = io.StringIO()
         with redirect_stdout(output):
             run_check(args)
@@ -208,6 +209,31 @@ class TestCheckCommand(unittest.TestCase):
         data = json.loads(output)
         self.assertTrue(data["is_common_password"])
         self.assertEqual(data["crack_time_seconds"], 0.0)
+
+
+    def test_fail_under_exits_nonzero_for_a_weak_password(self):
+        args = argparse.Namespace(password="abc", json=False, fail_under=60)
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as caught:
+                run_check(args)
+        self.assertEqual(caught.exception.code, 1)
+
+    def test_fail_under_passes_for_a_strong_password(self):
+        args = argparse.Namespace(
+            password="correcthorsebatterystaple", json=True, fail_under=60
+        )
+        output = io.StringIO()
+        with redirect_stdout(output):
+            run_check(args)
+        self.assertEqual(json.loads(output.getvalue())["strength_label"],
+                         "Very Strong")
+
+    def test_fail_under_rejects_a_negative_threshold(self):
+        args = argparse.Namespace(password="abc", json=False, fail_under=-1)
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as caught:
+                run_check(args)
+        self.assertEqual(caught.exception.code, 2)
 
 
 class TestGenerateCommand(unittest.TestCase):

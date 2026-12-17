@@ -9,6 +9,7 @@ random passwords on request.
 Usage:
     python main.py check --password "mypassword123"
     python main.py check --password "mypassword123" --json
+    python main.py check --password "mypassword123" --fail-under 60
     python main.py generate --length 20
     python main.py generate --length 12 --no-symbols
     python main.py generate --length 16 --count 3
@@ -34,6 +35,10 @@ def run_check(args: argparse.Namespace) -> None:
         # would otherwise be visible in shell history and process lists.
         password = getpass.getpass("Enter password to analyze (input hidden): ")
 
+    if args.fail_under is not None and args.fail_under < 0:
+        print("Error: --fail-under must be at least 0.")
+        sys.exit(2)
+
     result = analyze_password(password)
 
     if args.json:
@@ -52,16 +57,21 @@ def run_check(args: argparse.Namespace) -> None:
             "crack_time_display": result.crack_time_display,
             "reasons": result.reasons,
         }, indent=2))
-        return
+    else:
 
-    print(f"\nStrength: {result.strength_label}")
-    print(f"Estimated entropy: {result.entropy_bits} bits")
-    print(f"Character pool size: {result.pool_size}")
-    print(f"Estimated time to crack: {result.crack_time_display} "
-          f"(offline attack, fast hash)")
-    print("\nDetails:")
-    for reason in result.reasons:
-        print(f"  - {reason}")
+        print(f"\nStrength: {result.strength_label}")
+        print(f"Estimated entropy: {result.entropy_bits} bits")
+        print(f"Character pool size: {result.pool_size}")
+        print(f"Estimated time to crack: {result.crack_time_display} "
+              f"(offline attack, fast hash)")
+        print("\nDetails:")
+        for reason in result.reasons:
+            print(f"  - {reason}")
+
+    # For scripts and CI gates: report first, then fail the command
+    # when the password is under the required entropy.
+    if args.fail_under is not None and result.entropy_bits < args.fail_under:
+        sys.exit(1)
 
 
 def run_generate(args: argparse.Namespace) -> None:
@@ -115,6 +125,11 @@ def main() -> None:
     check_parser.add_argument(
         "--json", action="store_true",
         help="Print the analysis as JSON instead of the text report."
+    )
+    check_parser.add_argument(
+        "--fail-under", type=float, default=None, metavar="BITS",
+        help="Exit with status 1 if the entropy is below BITS, "
+             "for use in scripts and CI gates."
     )
     check_parser.set_defaults(func=run_check)
 
