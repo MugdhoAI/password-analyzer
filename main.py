@@ -12,6 +12,7 @@ Usage:
     python main.py generate --length 20
     python main.py generate --length 12 --no-symbols
     python main.py generate --length 16 --count 3
+    python main.py generate --length 16 --count 3 --json
 """
 
 import argparse
@@ -69,6 +70,7 @@ def run_generate(args: argparse.Namespace) -> None:
         print("Error: --count must be at least 1.")
         sys.exit(1)
 
+    generated = []
     for _ in range(args.count):
         try:
             password = generate_password(
@@ -81,6 +83,20 @@ def run_generate(args: argparse.Namespace) -> None:
             sys.exit(1)
 
         result = analyze_password(password)
+        generated.append((password, result))
+
+    if args.json:
+        print(json.dumps([
+            {
+                "password": password,
+                "strength_label": result.strength_label,
+                "entropy_bits": result.entropy_bits,
+            }
+            for password, result in generated
+        ], indent=2))
+        return
+
+    for password, result in generated:
         print(f"\nGenerated password: {password}")
         print(f"Strength: {result.strength_label} ({result.entropy_bits} bits of entropy)")
 
@@ -114,6 +130,10 @@ def main() -> None:
     generate_parser.add_argument(
         "--count", type=int, default=1,
         help="How many passwords to generate. Default: 1."
+    )
+    generate_parser.add_argument(
+        "--json", action="store_true",
+        help="Print the generated passwords as JSON instead of text."
     )
     generate_parser.add_argument(
         "--exclude-ambiguous", action="store_true",

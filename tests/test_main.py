@@ -218,6 +218,7 @@ class TestGenerateCommand(unittest.TestCase):
             no_symbols=kwargs.get("no_symbols", False),
             exclude_ambiguous=kwargs.get("exclude_ambiguous", False),
             count=kwargs.get("count", 1),
+            json=kwargs.get("json", False),
         )
         output = io.StringIO()
         with redirect_stdout(output):
@@ -232,9 +233,19 @@ class TestGenerateCommand(unittest.TestCase):
         output = self._run_generate(count=3)
         self.assertEqual(output.count("Generated password:"), 3)
 
+    def test_generate_json_output_is_parseable(self):
+        output = self._run_generate(count=3, json=True)
+        data = json.loads(output)
+        self.assertEqual(len(data), 3)
+        for entry in data:
+            self.assertEqual(len(entry["password"]), 16)
+            self.assertIn("strength_label", entry)
+            self.assertGreater(entry["entropy_bits"], 0)
+
     def test_count_zero_exits_with_error(self):
         args = argparse.Namespace(
-            length=16, no_symbols=False, exclude_ambiguous=False, count=0
+            length=16, no_symbols=False, exclude_ambiguous=False, count=0,
+            json=False,
         )
         with self.assertRaises(SystemExit):
             run_generate(args)
