@@ -35,6 +35,10 @@ class TestDetectPoolSize(unittest.TestCase):
     def test_all_four_classes(self):
         self.assertEqual(_detect_pool_size("aB3!"), 26 + 26 + 10 + 32)
 
+    def test_unicode_letters_count_as_letters_not_symbols(self):
+        self.assertEqual(_detect_pool_size("äöü"), 26)
+        self.assertEqual(_detect_pool_size("Äö9!"), 26 + 26 + 10 + 32)
+
     def test_empty_string_has_zero_pool(self):
         self.assertEqual(_detect_pool_size(""), 0)
 
@@ -120,6 +124,12 @@ class TestAnalyzePassword(unittest.TestCase):
         short_complex = analyze_password("Xy9!")
         long_simple = analyze_password("aaaaaaaaaaaaaaaa")
         self.assertGreater(long_simple.entropy_bits, short_complex.entropy_bits)
+
+    def test_unicode_password_gets_no_false_missing_class_reasons(self):
+        result = analyze_password("pässwördÄ9!")
+        self.assertFalse(any("No lowercase" in r for r in result.reasons))
+        self.assertFalse(any("No uppercase" in r for r in result.reasons))
+        self.assertFalse(any("No symbols" in r for r in result.reasons))
 
     def test_reasons_list_is_never_empty(self):
         result = analyze_password("Str0ng!Pass#word99")

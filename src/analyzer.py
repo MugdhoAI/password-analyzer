@@ -150,14 +150,17 @@ def _detect_pool_size(password: str) -> int:
     behind entropy-based scoring: strength depends on how large a
     space an attacker must search, not on arbitrary rule-checking.
     """
+    # Unicode aware class checks: a letter like "ä" is a lowercase
+    # letter, not a symbol, and counting it as one both inflated the
+    # pool and produced a false "no lowercase" reason.
     pool = 0
-    if re.search(r"[a-z]", password):
+    if any(char.islower() for char in password):
         pool += POOL_LOWERCASE
-    if re.search(r"[A-Z]", password):
+    if any(char.isupper() for char in password):
         pool += POOL_UPPERCASE
-    if re.search(r"[0-9]", password):
+    if any(char.isdigit() for char in password):
         pool += POOL_DIGITS
-    if re.search(r"[^a-zA-Z0-9]", password):
+    if any(not char.isalnum() for char in password):
         pool += POOL_SYMBOLS
     return pool
 
@@ -344,13 +347,13 @@ def analyze_password(password: str) -> AnalysisResult:
 
     if len(password) < 8:
         reasons.append(f"Only {len(password)} characters long — under 8 characters is considered too short.")
-    if not re.search(r"[A-Z]", password):
+    if not any(char.isupper() for char in password):
         reasons.append("No uppercase letters — reduces the character pool an attacker must search.")
-    if not re.search(r"[a-z]", password):
+    if not any(char.islower() for char in password):
         reasons.append("No lowercase letters — reduces the character pool an attacker must search.")
-    if not re.search(r"[0-9]", password):
+    if not any(char.isdigit() for char in password):
         reasons.append("No digits — reduces the character pool an attacker must search.")
-    if not re.search(r"[^a-zA-Z0-9]", password):
+    if not any(not char.isalnum() for char in password):
         reasons.append("No symbols — adding symbols significantly increases the character pool.")
 
     repeated = _find_repeated_run(password)
