@@ -31,9 +31,10 @@ This tool instead estimates entropy: `length × log2(character_pool_size)`, whic
 
 - **Entropy based scoring** (Very Weak → Very Strong), not arbitrary point counting
 - **Estimated crack time** translates entropy into a realistic offline cracking time (average case at 10 billion guesses per second)
-- **Pattern detection** flags repeated characters ("aaa"), simple sequences ("abc", "321"), keyboard walks ("qwerty", "1qaz"), and calendar years (1900 to 2099) that pure entropy math would miss
-- **Common password detection** instantly flags passwords from a list of 54 commonly used passwords, including leetspeak variants like `p@ssw0rd`
-- **JSON output** `check --json` prints the full analysis as JSON for scripting
+- **Pattern detection** flags repeated characters ("aaa"), repeated blocks ("abcabcabc"), simple sequences ("abc", "321"), keyboard walks ("qwerty", "1qaz"), and calendar years (1900 to 2099) that pure entropy math would miss
+- **Common password detection** instantly flags passwords from a list of 54 commonly used passwords, including leetspeak variants like `p@ssw0rd` and appended suffixes like `Password123!`
+- **JSON output** `check --json` and `generate --json` print machine readable output for scripting
+- **CI gate** `check --fail-under 60` exits nonzero when entropy is below the threshold
 - **Human readable explanations** every result includes specific reasons, not just a score
 - **Secure password generation** uses Python's `secrets` module (cryptographically secure, unlike the standard `random` module)
 - **Guaranteed character variety** in generated passwords always includes at least one lowercase, uppercase, and digit (and symbol, unless disabled)
@@ -93,6 +94,10 @@ python main.py generate --length 16 --exclude-ambiguous
 
 # Generate three passwords at once
 python main.py generate --length 16 --count 3
+
+# Generate as JSON, or fail a script when a password is too weak
+python main.py generate --length 16 --count 3 --json
+python main.py check --password "mypassword123" --fail-under 60
 ```
 
 ## Project Structure
@@ -111,15 +116,17 @@ password-analyzer/
 
 ## Running Tests
 ```bash
-python -m unittest discover tests
+python -m pytest -q
 ```
+
+74 tests cover the analyzer, generator, and both CLI commands.
 
 ## What I Learned
 
 The main insight behind this project is that password strength is fundamentally about search space size (entropy), not surface level "complexity." I also learned the real difference between Python's `random` module and `secrets` module `random` is deterministic enough to be predictable by an attacker who studies its output, while `secrets` draws from the operating system's cryptographic randomness source, which matters for anything security-related. Packaging with `pyproject.toml` also taught me that a config file looking correct isn't the same as it actually working my first attempt at `[project.scripts]` failed silently until I tested the installed command from a separate directory and caught a missing `py-modules` declaration.
 
 ## Future Improvements
-- [ ] Check against a larger, real leaked-password dataset (e.g. Have I Been Pwned's API)
+- [ ] Check against a larger local common-password dataset, keeping the tool fully offline
 - [x] Estimate realistic crack time (in seconds/days/years) instead of just raw entropy bits
 - [ ] Optional GUI or web interface
 
