@@ -234,6 +234,27 @@ def _find_repeated_run(password: str) -> str | None:
     return None
 
 
+
+def _find_repeated_block(password: str) -> str | None:
+    """
+    Return a short block repeated back to back, such as "abc" in
+    "abcabcabc" or "xy" in "xyxyxy", or None. A two character block
+    must repeat three times and a longer block twice, so ordinary
+    words that happen to share letters are not flagged. Guessing
+    tools try repeated blocks early, and the plain entropy estimate
+    treats every copy as fresh randomness.
+    """
+    lowered = password.lower()
+    for block_length in range(2, len(lowered) // 2 + 1):
+        needed = 3 if block_length == 2 else 2
+        for start in range(len(lowered) - block_length * needed + 1):
+            block = lowered[start:start + block_length]
+            if len(set(block)) == 1:
+                continue
+            if lowered[start:start + block_length * needed] == block * needed:
+                return block
+    return None
+
 _SEQUENCE_SOURCES = (
     "abcdefghijklmnopqrstuvwxyz",
     "0123456789",
@@ -323,6 +344,12 @@ def analyze_password(password: str) -> AnalysisResult:
             f"Repeats the character '{repeated[0]}' {len(repeated)} times in a row, "
             "a pattern guessing tools try early."
         )
+    block = _find_repeated_block(password)
+    if block:
+        reasons.append(
+            f"Repeats the block '{block}' back to back, "
+            "a pattern guessing tools try early."
+        )
     sequence = _find_sequence(password)
     if sequence:
         reasons.append(
@@ -340,7 +367,8 @@ def analyze_password(password: str) -> AnalysisResult:
         reasons.append("Good length and character variety across multiple character classes.")
 
     has_pattern = (
-        repeated is not None or sequence is not None or year is not None
+        repeated is not None or block is not None
+        or sequence is not None or year is not None
     )
     label = _label_strength(entropy_bits, is_common, has_pattern=has_pattern)
 

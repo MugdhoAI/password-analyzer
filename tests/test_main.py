@@ -295,7 +295,9 @@ class TestCrackTime(unittest.TestCase):
 
     def test_very_long_password_does_not_crash(self):
         result = analyze_password("Aa1!" * 50)  # 200 characters
-        self.assertEqual(result.strength_label, "Very Strong")
+        # The repeated block caps the label, but the crack time
+        # estimate must still not overflow.
+        self.assertEqual(result.strength_label, "Weak")
         self.assertEqual(result.crack_time_seconds, math.inf)
         self.assertEqual(result.crack_time_display, "over a trillion years")
 
@@ -368,6 +370,21 @@ class TestPatternDetection(unittest.TestCase):
     def test_password_without_a_pattern_keeps_its_entropy_label(self):
         result = analyze_password("correcthorsebatterystaple")
         self.assertEqual(result.strength_label, "Very Strong")
+
+    def test_repeated_block_is_flagged(self):
+        result = analyze_password("Xyz9Xyz9Xyz9!q")
+        self.assertTrue(any("block 'xyz9'" in r for r in result.reasons))
+
+    def test_repeated_block_lowers_the_strength_label(self):
+        result = analyze_password("Kx9!Kx9!Kx9!Kx9!")
+        self.assertGreaterEqual(result.entropy_bits, 80)
+        self.assertEqual(result.strength_label, "Weak")
+
+    def test_two_character_block_needs_three_repeats(self):
+        result = analyze_password("Qwxyxy9!mZ2&")
+        self.assertFalse(any("block" in r for r in result.reasons))
+        result = analyze_password("Qwxyxyxy9!mZ")
+        self.assertTrue(any("block 'xy'" in r for r in result.reasons))
 
     def test_calendar_year_is_flagged(self):
         result = analyze_password("Summer2024!x")
