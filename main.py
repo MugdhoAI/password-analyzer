@@ -90,6 +90,7 @@ def run_generate(args: argparse.Namespace) -> None:
                 length=args.length,
                 use_symbols=not args.no_symbols,
                 exclude_ambiguous=args.exclude_ambiguous,
+                exclude_characters=getattr(args, "exclude", ""),
             )
         except ValueError as e:
             print(f"Error: {e}")
@@ -152,6 +153,11 @@ def main() -> None:
     generate_parser.add_argument(
         "--json", action="store_true",
         help="Print the generated passwords as JSON instead of text."
+    )
+    generate_parser.add_argument(
+        "--exclude", default="", metavar="CHARS",
+        help="Extra characters to leave out, for sites that reject "
+             "specific symbols."
     )
     generate_parser.add_argument(
         "--exclude-ambiguous", action="store_true",

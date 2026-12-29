@@ -515,3 +515,34 @@ class TestReversedCommonPassword(unittest.TestCase):
     def test_ordinary_password_is_not_flagged_as_reversed(self):
         result = analyze_password("Xk9!mQ2#vL8p")
         self.assertFalse(result.is_common_password)
+
+
+class TestExcludeCharacters(unittest.TestCase):
+
+    def test_excluded_characters_never_appear(self):
+        for _ in range(50):
+            pw = generate_password(24, exclude_characters="aA1!xyzXYZ789")
+            self.assertFalse(set(pw) & set("aA1!xyzXYZ789"), pw)
+
+    def test_excluding_a_whole_class_raises(self):
+        import string as _string
+        with self.assertRaises(ValueError):
+            generate_password(16, exclude_characters=_string.digits)
+
+    def test_excluding_all_symbols_raises_only_with_symbols(self):
+        import string as _string
+        with self.assertRaises(ValueError):
+            generate_password(16, exclude_characters=_string.punctuation)
+        pw = generate_password(16, use_symbols=False,
+                               exclude_characters=_string.punctuation)
+        self.assertEqual(len(pw), 16)
+
+    def test_cli_exclude_flag(self):
+        args = argparse.Namespace(length=20, no_symbols=False, count=1,
+                                  json=True, exclude_ambiguous=False,
+                                  exclude="abcABC123")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            run_generate(args)
+        pw = json.loads(out.getvalue())[0]["password"]
+        self.assertFalse(set(pw) & set("abcABC123"), pw)
