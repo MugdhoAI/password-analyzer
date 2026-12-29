@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 (2026-12-29)
+
+- Flag calendar dates embedded in a password, separated or compact, and cap the strength label.
+- Flag reversed common passwords, including reversed leetspeak variants.
+- Add `generate --exclude CHARS` for sites that reject specific characters.
+- Add `generate --passphrase` with `--words` and `--separator`, from a built in 64 word list.
+- Add a `batch` command that scores one password per line from a file or stdin without printing passwords back.
+- Add actionable suggestions to check results, in text and JSON output.
+
 ## 1.2.0 (2026-12-18)
 
 - Flag repeated blocks such as `abcabcabc` as a guessable pattern that caps the strength label.

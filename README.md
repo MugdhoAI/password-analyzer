@@ -38,6 +38,10 @@ This tool instead estimates entropy: `length × log2(character_pool_size)`, whic
 - **Human readable explanations** every result includes specific reasons, not just a score
 - **Secure password generation** uses Python's `secrets` module (cryptographically secure, unlike the standard `random` module)
 - **Guaranteed character variety** in generated passwords always includes at least one lowercase, uppercase, and digit (and symbol, unless disabled)
+- **Date and reversed password detection** flags embedded dates like `1998-05-12` and reversed common passwords like `drowssap`
+- **Passphrase generation** `generate --passphrase --words 6` builds a passphrase from a built in 64 word list, fully offline
+- **Batch check** `batch --file passwords.txt` scores one password per line without printing them back, for audits and CI
+- **Actionable suggestions** every weak result says what to change, not only why it is weak
 - **Hidden input option** analyzes a password without it ever appearing on screen or in shell history
 - **Installable as a real CLI tool** via `pyproject.toml`. Run `password-analyzer` directly after installing, no need to `cd` into the project folder
 
@@ -98,6 +102,13 @@ python main.py generate --length 16 --count 3
 # Generate as JSON, or fail a script when a password is too weak
 python main.py generate --length 16 --count 3 --json
 python main.py check --password "mypassword123" --fail-under 60
+
+# Generate a passphrase, or leave out characters a site rejects
+python main.py generate --passphrase --words 6
+python main.py generate --length 16 --exclude "'\\"
+
+# Score a file of passwords, one per line, without echoing them
+python main.py batch --file passwords.txt --fail-under 60
 ```
 
 ## Project Structure
@@ -119,7 +130,7 @@ password-analyzer/
 python -m pytest -q
 ```
 
-74 tests cover the analyzer, generator, and both CLI commands.
+99 tests cover the analyzer, generator, and both CLI commands.
 
 ## What I Learned
 
