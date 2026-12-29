@@ -85,3 +85,40 @@ def generate_password(length: int = 16, use_symbols: bool = True,
     secrets.SystemRandom().shuffle(password_chars)
 
     return "".join(password_chars)
+
+
+# A small built in word list for passphrases. Sixty four words give
+# exactly 6 bits of entropy per word, so a six word passphrase carries
+# about 36 bits before any separator or digit is counted. The list is
+# deliberately short and fully offline, no dataset is downloaded.
+PASSPHRASE_WORDS = (
+    "anchor", "apple", "arrow", "atlas", "bamboo", "basket", "beacon",
+    "birch", "breeze", "bridge", "cabin", "candle", "canyon", "cedar",
+    "cliff", "cloud", "cobalt", "comet", "copper", "coral", "crane",
+    "delta", "desert", "dolphin", "ember", "falcon", "fern", "fjord",
+    "flint", "forest", "glacier", "granite", "harbor", "hazel", "heron",
+    "island", "ivory", "juniper", "lagoon", "lantern", "larch", "lemon",
+    "lighthouse", "magnet", "maple", "marble", "meadow", "mesa", "mist",
+    "mosaic", "nickel", "oasis", "ocean", "onyx", "orchard", "otter",
+    "pebble", "pine", "quartz", "raven", "reef", "river", "saffron",
+    "sierra",
+)
+
+
+def generate_passphrase(word_count: int = 6, separator: str = "-") -> str:
+    """
+    Generate a passphrase of random words joined by a separator.
+
+    Words are drawn with the secrets module, so each word is an
+    independent uniform choice from PASSPHRASE_WORDS.
+
+    Raises:
+        ValueError: If word_count is below 3 or above 32.
+    """
+    if word_count < 3:
+        raise ValueError("Passphrase must have at least 3 words.")
+    if word_count > 32:
+        raise ValueError("Passphrase must have at most 32 words.")
+    return separator.join(
+        secrets.choice(PASSPHRASE_WORDS) for _ in range(word_count)
+    )

@@ -23,7 +23,7 @@ import math
 import sys
 
 from src.analyzer import analyze_password
-from src.generator import generate_password
+from src.generator import generate_passphrase, generate_password
 
 
 def run_check(args: argparse.Namespace) -> None:
@@ -85,6 +85,15 @@ def run_generate(args: argparse.Namespace) -> None:
 
     generated = []
     for _ in range(args.count):
+        if getattr(args, "passphrase", False):
+            try:
+                password = generate_passphrase(
+                    word_count=getattr(args, "words", 6), separator=getattr(args, "separator", "-"))
+            except ValueError as e:
+                print(f"Error: {e}")
+                sys.exit(1)
+            generated.append((password, analyze_password(password)))
+            continue
         try:
             password = generate_password(
                 length=args.length,
@@ -162,6 +171,19 @@ def main() -> None:
     generate_parser.add_argument(
         "--exclude-ambiguous", action="store_true",
         help="Leave out easily confused characters (I, l, 1, O, 0)."
+    )
+    generate_parser.add_argument(
+        "--passphrase", action="store_true",
+        help="Generate a passphrase of random words instead of a "
+             "character password."
+    )
+    generate_parser.add_argument(
+        "--words", type=int, default=6,
+        help="Words in a passphrase. Default: 6."
+    )
+    generate_parser.add_argument(
+        "--separator", default="-",
+        help="Separator between passphrase words. Default: -"
     )
     generate_parser.set_defaults(func=run_generate)
 

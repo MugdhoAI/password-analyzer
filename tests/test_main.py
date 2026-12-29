@@ -540,9 +540,47 @@ class TestExcludeCharacters(unittest.TestCase):
     def test_cli_exclude_flag(self):
         args = argparse.Namespace(length=20, no_symbols=False, count=1,
                                   json=True, exclude_ambiguous=False,
-                                  exclude="abcABC123")
+                                  exclude="abcABC123", passphrase=False,
+                                  words=6, separator="-")
         out = io.StringIO()
         with redirect_stdout(out):
             run_generate(args)
         pw = json.loads(out.getvalue())[0]["password"]
         self.assertFalse(set(pw) & set("abcABC123"), pw)
+
+
+class TestPassphrase(unittest.TestCase):
+
+    def test_word_list_has_64_unique_words(self):
+        from src.generator import PASSPHRASE_WORDS
+        self.assertEqual(len(PASSPHRASE_WORDS), 64)
+        self.assertEqual(len(set(PASSPHRASE_WORDS)), 64)
+
+    def test_passphrase_shape(self):
+        from src.generator import PASSPHRASE_WORDS, generate_passphrase
+        phrase = generate_passphrase(5)
+        words = phrase.split("-")
+        self.assertEqual(len(words), 5)
+        self.assertTrue(all(w in PASSPHRASE_WORDS for w in words))
+
+    def test_custom_separator(self):
+        from src.generator import generate_passphrase
+        self.assertEqual(len(generate_passphrase(4, separator=".").split(".")), 4)
+
+    def test_word_count_bounds(self):
+        from src.generator import generate_passphrase
+        with self.assertRaises(ValueError):
+            generate_passphrase(2)
+        with self.assertRaises(ValueError):
+            generate_passphrase(33)
+
+    def test_cli_passphrase_flag(self):
+        args = argparse.Namespace(length=16, no_symbols=False, count=1,
+                                  json=True, exclude_ambiguous=False,
+                                  exclude="", passphrase=True, words=4,
+                                  separator="-")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            run_generate(args)
+        pw = json.loads(out.getvalue())[0]["password"]
+        self.assertEqual(len(pw.split("-")), 4)
