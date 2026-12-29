@@ -634,3 +634,27 @@ class TestBatchCheck(unittest.TestCase):
     def test_batch_empty_input_exits_two(self):
         code, _ = self._run("\n\n")
         self.assertEqual(code, 2)
+
+
+class TestSuggestions(unittest.TestCase):
+
+    def test_short_common_password_gets_suggestions(self):
+        result = analyze_password("password")
+        self.assertTrue(any("passphrase" in s for s in result.suggestions))
+        self.assertTrue(any("12 characters" in s for s in result.suggestions))
+
+    def test_date_password_suggests_dropping_the_date(self):
+        result = analyze_password("Xk9!1998-05-12zz")
+        self.assertTrue(any("Drop the date" in s for s in result.suggestions))
+
+    def test_strong_password_needs_no_suggestions(self):
+        result = analyze_password("Xk9!mQ2#vL8pZ4wR7")
+        self.assertEqual(result.suggestions, [])
+
+    def test_check_json_includes_suggestions(self):
+        args = argparse.Namespace(password="password", json=True,
+                                  fail_under=None)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            run_check(args)
+        self.assertIn("suggestions", json.loads(out.getvalue()))

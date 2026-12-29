@@ -56,6 +56,7 @@ def run_check(args: argparse.Namespace) -> None:
             ),
             "crack_time_display": result.crack_time_display,
             "reasons": result.reasons,
+            "suggestions": result.suggestions,
         }, indent=2))
     else:
 
@@ -67,6 +68,10 @@ def run_check(args: argparse.Namespace) -> None:
         print("\nDetails:")
         for reason in result.reasons:
             print(f"  - {reason}")
+        if result.suggestions:
+            print("\nSuggestions:")
+            for suggestion in result.suggestions:
+                print(f"  - {suggestion}")
 
     # For scripts and CI gates: report first, then fail the command
     # when the password is under the required entropy.

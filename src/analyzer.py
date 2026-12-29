@@ -71,6 +71,7 @@ class AnalysisResult:
     pool_size: int
     strength_label: str
     reasons: list[str] = field(default_factory=list)
+    suggestions: list[str] = field(default_factory=list)
     is_common_password: bool = False
     crack_time_seconds: float = 0.0
     crack_time_display: str = ""
@@ -426,6 +427,20 @@ def analyze_password(password: str) -> AnalysisResult:
         repeated is not None or block is not None
         or sequence is not None or year is not None or date is not None
     )
+    suggestions: list[str] = []
+    if is_common:
+        suggestions.append("Pick something unrelated to any common password, a passphrase of random words works well.")
+    if len(password) < 12:
+        suggestions.append("Make it at least 12 characters, length adds more strength than extra symbols.")
+    if repeated or block:
+        suggestions.append("Remove the repeated part, repetition adds length without adding guesswork.")
+    if sequence:
+        suggestions.append("Break up the simple sequence with unrelated characters.")
+    if date or year:
+        suggestions.append("Drop the date or year, personal dates are guessed early.")
+    if not any(char.isdigit() for char in password) and len(password) < 16:
+        suggestions.append("Add a digit, or lengthen the password into a passphrase instead.")
+
     label = _label_strength(entropy_bits, is_common, has_pattern=has_pattern)
 
     if is_common:
@@ -440,6 +455,7 @@ def analyze_password(password: str) -> AnalysisResult:
         pool_size=pool_size,
         strength_label=label,
         reasons=reasons,
+        suggestions=suggestions,
         is_common_password=is_common,
         crack_time_seconds=crack_seconds,
         crack_time_display=crack_display,
