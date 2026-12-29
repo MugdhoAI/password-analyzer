@@ -74,6 +74,53 @@ def run_check(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def run_batch(args: argparse.Namespace) -> None:
+    """
+    Handle the 'batch' subcommand: score one password per line from
+    a file or standard input. Passwords are never printed back, only
+    line numbers, labels and entropy, so the output is safe to keep
+    in a log. Exits 1 when any line is below --fail-under.
+    """
+    if args.file:
+        try:
+            with open(args.file, encoding="utf-8") as handle:
+                lines = handle.read().splitlines()
+        except OSError as e:
+            print(f"Error: cannot read {args.file}: {e.strerror}")
+            sys.exit(2)
+    else:
+        lines = sys.stdin.read().splitlines()
+    entries = [(number, line) for number, line in enumerate(lines, 1)
+               if line.strip()]
+    if not entries:
+        print("Error: no passwords to check.")
+        sys.exit(2)
+    rows = []
+    failed = False
+    for number, password in entries:
+        result = analyze_password(password)
+        rows.append({
+            "line": number,
+            "strength_label": result.strength_label,
+            "entropy_bits": result.entropy_bits,
+            "is_common_password": result.is_common_password,
+        })
+        if (args.fail_under is not None
+                and result.entropy_bits < args.fail_under):
+            failed = True
+    if args.json:
+        print(json.dumps(rows, indent=2))
+    else:
+        for row in rows:
+            print(f"line {row['line']}: {row['strength_label']} "
+                  f"({row['entropy_bits']} bits)")
+        weakest = min(rows, key=lambda row: row["entropy_bits"])
+        print(f"\nChecked {len(rows)} passwords, weakest is line "
+              f"{weakest['line']} at {weakest['entropy_bits']} bits.")
+    if failed:
+        sys.exit(1)
+
+
 def run_generate(args: argparse.Namespace) -> None:
     """Handle the 'generate' subcommand: create a strong password."""
     if args.count < 1:
@@ -145,6 +192,25 @@ def main() -> None:
              "for use in scripts and CI gates."
     )
     check_parser.set_defaults(func=run_check)
+
+    batch_parser = subparsers.add_parser(
+        "batch",
+        help="Score one password per line from a file or stdin, "
+             "without printing the passwords back."
+    )
+    batch_parser.add_argument(
+        "--file", default=None,
+        help="File with one password per line. Default: read stdin."
+    )
+    batch_parser.add_argument(
+        "--json", action="store_true",
+        help="Print the results as JSON instead of text."
+    )
+    batch_parser.add_argument(
+        "--fail-under", type=float, default=None, metavar="BITS",
+        help="Exit with status 1 if any password is below BITS."
+    )
+    batch_parser.set_defaults(func=run_batch)
 
     generate_parser = subparsers.add_parser("generate", help="Generate a strong random password.")
     generate_parser.add_argument(

@@ -584,3 +584,53 @@ class TestPassphrase(unittest.TestCase):
             run_generate(args)
         pw = json.loads(out.getvalue())[0]["password"]
         self.assertEqual(len(pw.split("-")), 4)
+
+
+class TestBatchCheck(unittest.TestCase):
+
+    def _run(self, text, **overrides):
+        import tempfile, os
+        from main import run_batch
+        args = argparse.Namespace(file=None, json=False, fail_under=None)
+        for key, value in overrides.items():
+            setattr(args, key, value)
+        if args.file is None:
+            handle, path = tempfile.mkstemp()
+            with os.fdopen(handle, "w") as fh:
+                fh.write(text)
+            args.file = path
+            self.addCleanup(os.unlink, path)
+        out = io.StringIO()
+        code = 0
+        try:
+            with redirect_stdout(out):
+                run_batch(args)
+        except SystemExit as e:
+            code = e.code
+        return code, out.getvalue()
+
+    def test_batch_reports_labels_without_echoing_passwords(self):
+        code, out = self._run("password\nXk9!mQ2#vL8pZ4\n")
+        self.assertEqual(code, 0)
+        self.assertIn("line 1: Very Weak", out)
+        self.assertIn("Checked 2 passwords", out)
+        self.assertNotIn("Xk9!mQ2#vL8pZ4", out)
+
+    def test_batch_skips_blank_lines_but_keeps_line_numbers(self):
+        code, out = self._run("\n\nXk9!mQ2#vL8pZ4\n")
+        self.assertIn("line 3:", out)
+
+    def test_batch_fail_under_exits_one(self):
+        code, _ = self._run("password\n", fail_under=60)
+        self.assertEqual(code, 1)
+
+    def test_batch_json_shape(self):
+        code, out = self._run("password\n", json=True)
+        rows = json.loads(out)
+        self.assertEqual(rows[0]["line"], 1)
+        self.assertTrue(rows[0]["is_common_password"])
+        self.assertNotIn("password", rows[0])
+
+    def test_batch_empty_input_exits_two(self):
+        code, _ = self._run("\n\n")
+        self.assertEqual(code, 2)
