@@ -302,6 +302,27 @@ def _find_year(password: str) -> str | None:
     return None
 
 
+_DATE_PATTERN = re.compile(
+    r"(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}"
+    r"|(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])"
+    r"|(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\d{2})"
+)
+
+
+def _find_date(password: str) -> str | None:
+    """
+    Return a calendar date embedded in the password, such as
+    "1998-05-12", "12/05/1998" or "19980512", or None. Birthdays and
+    anniversaries are among the first guesses in a targeted attack,
+    and the plain entropy estimate does not account for them. A bare
+    year is left to _find_year so it is only reported once.
+    """
+    match = _DATE_PATTERN.search(password)
+    if match:
+        return match.group(0)
+    return None
+
+
 def analyze_password(password: str) -> AnalysisResult:
     """
     Analyze a password and return a structured strength assessment.
@@ -374,7 +395,13 @@ def analyze_password(password: str) -> AnalysisResult:
             f"Contains the simple sequence '{sequence}', "
             "which guessing tools try early."
         )
-    year = _find_year(password)
+    date = _find_date(password)
+    if date:
+        reasons.append(
+            f"Contains the date {date}, "
+            "which guessing tools try early."
+        )
+    year = None if date else _find_year(password)
     if year:
         reasons.append(
             f"Contains the year {year}, "
@@ -386,7 +413,7 @@ def analyze_password(password: str) -> AnalysisResult:
 
     has_pattern = (
         repeated is not None or block is not None
-        or sequence is not None or year is not None
+        or sequence is not None or year is not None or date is not None
     )
     label = _label_strength(entropy_bits, is_common, has_pattern=has_pattern)
 

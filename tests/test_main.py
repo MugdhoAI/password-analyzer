@@ -475,3 +475,26 @@ class TestPatternDetection(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDatePattern(unittest.TestCase):
+
+    def test_separated_dates_are_flagged(self):
+        for pw in ("Xk9!1998-05-12", "Xk9!12/05/1998", "Xk9!12.05.1998".replace(".", "/")):
+            result = analyze_password(pw)
+            self.assertTrue(any("date" in r for r in result.reasons), pw)
+            self.assertEqual(result.strength_label, "Weak", pw)
+
+    def test_compact_dates_are_flagged(self):
+        for pw in ("Xk9!19980512zz", "Xk9!12051998zz"):
+            result = analyze_password(pw)
+            self.assertTrue(any("date" in r for r in result.reasons), pw)
+
+    def test_invalid_month_is_not_a_date(self):
+        result = analyze_password("Xk9!19981340zz")
+        self.assertFalse(any("date" in r for r in result.reasons))
+
+    def test_bare_year_still_reported_once(self):
+        result = analyze_password("Xk9!born1998zz")
+        self.assertTrue(any("year 1998" in r for r in result.reasons))
+        self.assertFalse(any("date" in r for r in result.reasons))
