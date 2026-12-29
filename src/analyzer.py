@@ -353,11 +353,22 @@ def analyze_password(password: str) -> AnalysisResult:
             or _normalize_leetspeak(core) in COMMON_PASSWORDS
         )
     )
-    if is_leet_variant or is_suffix_variant:
+    # Reversing a common password ("drowssap") is a standard rule in
+    # cracking dictionaries, so the reversed string is checked too,
+    # with leetspeak undone first.
+    is_reversed_variant = (
+        not is_common
+        and not is_leet_variant
+        and not is_suffix_variant
+        and _normalize_leetspeak(password)[::-1] in COMMON_PASSWORDS
+    )
+    if is_leet_variant or is_suffix_variant or is_reversed_variant:
         is_common = True
 
     if is_leet_variant:
         reasons.append("This is a leetspeak variant of one of the most commonly used passwords and would be guessed instantly.")
+    elif is_reversed_variant:
+        reasons.append("This is a common password written backwards, a variation guessing tools try first.")
     elif is_suffix_variant:
         reasons.append("This is a common password with digits or symbols appended, a variation guessing tools try first.")
     elif is_common:

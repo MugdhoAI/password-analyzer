@@ -498,3 +498,20 @@ class TestDatePattern(unittest.TestCase):
         result = analyze_password("Xk9!born1998zz")
         self.assertTrue(any("year 1998" in r for r in result.reasons))
         self.assertFalse(any("date" in r for r in result.reasons))
+
+
+class TestReversedCommonPassword(unittest.TestCase):
+
+    def test_reversed_common_passwords_are_flagged(self):
+        for pw in ("drowssap", "Drowssap", "eknom".replace("eknom", "yeknom"), "niemtel"):
+            result = analyze_password(pw)
+            self.assertTrue(result.is_common_password, pw)
+            self.assertEqual(result.strength_label, "Very Weak", pw)
+
+    def test_reversed_leetspeak_is_flagged(self):
+        result = analyze_password("dr0wss@p")
+        self.assertTrue(result.is_common_password)
+
+    def test_ordinary_password_is_not_flagged_as_reversed(self):
+        result = analyze_password("Xk9!mQ2#vL8p")
+        self.assertFalse(result.is_common_password)
